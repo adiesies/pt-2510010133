@@ -39,4 +39,20 @@ Folder `p09` di repository `pt-NPM` berisi `sinilai_v07.cpp`. Lihat Modul Pertem
 
 ## Deklarasi AI
 
-GPT
+## 1. Nama AI yang Digunakan
+
+ChatGPT (OpenAI).
+
+## 2. Prompt yang Digunakan
+
+- "Jelaskan fungsi dari setiap bagian kode program SiNilai v0.7 berdasarkan materi fungsi dan pemrograman modular."
+- "Bantu periksa apakah pembagian fungsi, parameter referensi, dan nilai return sudah sesuai dengan ketentuan pada modul praktikum."
+- "Apa penyebab munculnya error atau warning pada kode C++ ini? Jelaskan bagian yang perlu diperbaiki."
+- "Bantu bandingkan hasil program SiNilai v0.7 dengan versi v0.6 untuk mengetahui apakah output dan logika program sudah sesuai."
+- "Periksa validasi input nama, komponen nilai, serta kesesuaian batas huruf mutu dengan program sebelumnya."
+
+## 3. Timbal Balik AI
+
+AI memberikan penjelasan mengenai fungsi dan pemrograman modular, membantu mengidentifikasi kesalahan logika maupun potensi warning pada program, serta memberikan saran perbaikan pada bagian kode yang belum sesuai dengan ketentuan praktikum.
+
+Hasil penjelasan dan saran tersebut digunakan sebagai bahan evaluasi untuk memahami kode program, memperbaiki kesalahan, dan memastikan setiap fungsi berjalan sesuai dengan tujuan praktikum.
