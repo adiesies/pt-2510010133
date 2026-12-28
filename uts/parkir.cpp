@@ -1,146 +1,250 @@
-// UTS Praktikum Paket A: Parkir Kampus.
-// Lengkapi TODO 1 sampai TODO 6 sesuai lembar soal. Bagian yang sudah ada jangan diubah kecuali diminta.
-// Bangun dengan baseline kelas; program harus bebas warning. Uji dengan: ./parkir < contoh_masukan.txt
+// UTS Praktikum Pemrograman Terstruktur
+// Paket A - Sistem Parkir Kampus
+// Program untuk mencatat kendaraan, menghitung tarif parkir,
+// serta menampilkan laporan pendapatan dan jumlah kendaraan.
+// Pengolahan data dilakukan melalui beberapa fungsi agar
+// proses pembacaan, validasi, dan perhitungan lebih terpisah.
+
 #include <cctype>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 using namespace std;
 
-int main() {
-    const int TARIF_AWAL_MOTOR = 2000;
-    const int TARIF_LANJUT_MOTOR = 1000;
-    const int MAKS_MOTOR = 10000;
-    const int TARIF_AWAL_MOBIL = 5000;
-    const int TARIF_LANJUT_MOBIL = 3000;
-    const int MAKS_MOBIL = 30000;
+// Membaca angka dan memastikan seluruh masukan sesuai aturan.
+int bacaAngka(const string &pesan, const string &peringatan,
+              int batasBawah, int batasAtas)
+{
+    string baris;
+    int angka = 0;
+    bool valid = false;
 
-    int jumlah = 0;
-    cout << "=== Parkir Kampus ===\n";
-    cout << "Jumlah kendaraan: ";
-    cin >> jumlah;
-    while (cin.fail() || jumlah < 1) {           // contoh pembacaan aman; pakai pola ini untuk durasi
-        cin.clear();
-        cin.ignore(1000, '\n');
-        cout << "Harus bilangan bulat paling sedikit 1. Jumlah kendaraan: ";
-        cin >> jumlah;
+    cout << pesan;
+
+    while (!valid)
+    {
+        getline(cin, baris);
+        stringstream pemeriksa(baris);
+        char tambahan;
+
+        if ((pemeriksa >> angka) &&
+            !(pemeriksa >> tambahan) &&
+            angka >= batasBawah &&
+            angka <= batasAtas)
+        {
+            valid = true;
+        }
+        else
+        {
+            cout << peringatan;
+        }
     }
-    cin.ignore(1000, '\n');
+
+    return angka;
+}
+
+// Membaca plat dan mengubah semua huruf menjadi kapital.
+string bacaPlat()
+{
+    string nomor;
+
+    while (true)
+    {
+        cout << "Plat nomor : ";
+        getline(cin, nomor);
+
+        bool adaKarakter = false;
+
+        for (char karakter : nomor)
+        {
+            unsigned char c = static_cast<unsigned char>(karakter);
+
+            if (!isspace(c))
+            {
+                adaKarakter = true;
+            }
+        }
+
+        if (adaKarakter)
+        {
+            for (char &karakter : nomor)
+            {
+                unsigned char c = static_cast<unsigned char>(karakter);
+                karakter = static_cast<char>(toupper(c));
+            }
+
+            return nomor;
+        }
+
+        cout << "Plat tidak boleh kosong.\n";
+    }
+}
+
+// Memastikan jenis kendaraan hanya M atau R.
+char bacaJenis()
+{
+    string masukan;
+
+    cout << "Jenis (M/R): ";
+
+    while (true)
+    {
+        getline(cin, masukan);
+
+        size_t awal = masukan.find_first_not_of(" \t");
+        size_t akhir = masukan.find_last_not_of(" \t");
+
+        if (awal != string::npos && awal == akhir)
+        {
+            char pilihan = static_cast<char>(
+                toupper(static_cast<unsigned char>(masukan[awal])));
+
+            if (pilihan == 'M' || pilihan == 'R')
+            {
+                return pilihan;
+            }
+        }
+
+        cout << "Hanya M (motor) atau R (roda empat). Jenis (M/R): ";
+    }
+}
+
+// Menghitung biaya parkir sesuai tarif dan batas maksimal.
+int hitungBiaya(char jenis, int jam)
+{
+    int biaya = 0;
+
+    if (jenis == 'M')
+    {
+        biaya = 2000 + (jam - 1) * 1000;
+
+        if (biaya > 10000)
+        {
+            biaya = 10000;
+        }
+    }
+    else
+    {
+        biaya = 5000 + (jam - 1) * 3000;
+
+        if (biaya > 30000)
+        {
+            biaya = 30000;
+        }
+    }
+
+    return biaya;
+}
+
+int main()
+{
+    cout << "=== Parkir Kampus ===\n";
+
+    // Meminta jumlah kendaraan yang akan dicatat.
+    int jumlah = bacaAngka(
+        "Jumlah kendaraan: ",
+        "Harus bilangan bulat paling sedikit 1. Jumlah kendaraan: ",
+        1, 2147483647);
 
     cout << fixed << setprecision(2);
 
-    int total = 0;
-    int banyak_motor = 0;
-    int banyak_mobil = 0;
-    // TODO 5a: deklarasikan penampung biaya tertinggi (mulai -1) dan plat pemiliknya.
-    int biaya_tertinggi = -1;
-    string plat_tertinggi;
+    int pendapatan = 0;
+    int motor = 0;
+    int mobil = 0;
 
-    for (int i = 1; i <= jumlah; i++) {
-        string plat;
-        char jenis = ' ';
-        int durasi = 0;
+    // Menampung biaya parkir tertinggi beserta platnya.
+    int maksimum = -1;
+    string pemilikMaksimum;
 
-        cout << "\n--- Kendaraan ke-" << i << " dari " << jumlah << " ---\n";
+    // Memproses data setiap kendaraan.
+    for (int urutan = 1; urutan <= jumlah; urutan++)
+    {
+        cout << "\n--- Kendaraan ke-" << urutan
+             << " dari " << jumlah << " ---\n";
 
-        // TODO 1: baca plat dengan getline sampai sah (tidak kosong dan bukan hanya spasi),
-        //         lalu ubah semua hurufnya menjadi huruf besar. Pesan penolakan: "Plat tidak boleh kosong."
-        bool plat_sah = false;
-        do {
-            cout << "Plat nomor : ";
-            getline(cin, plat);
-            for (size_t k = 0; k < plat.size(); k++) {
-                if (!isspace(static_cast<unsigned char>(plat[k]))) {
-                    plat_sah = true;
-                }
-            }
-            if (!plat_sah) {
-                cout << "Plat tidak boleh kosong.\n";
-            }
-        } while (!plat_sah);
-        for (size_t k = 0; k < plat.size(); k++) {
-            plat[k] = static_cast<char>(toupper(static_cast<unsigned char>(plat[k])));
+        string plat = bacaPlat();
+        char kategori = bacaJenis();
+
+        int durasi = bacaAngka(
+            "Durasi (jam, 1-24): ",
+            "Harus bilangan bulat 1 sampai 24. Durasi (jam): ",
+            1, 24);
+
+        string nama;
+
+        if (kategori == 'M')
+        {
+            nama = "Motor";
+            motor++;
+        }
+        else
+        {
+            nama = "Mobil";
+            mobil++;
         }
 
-        // TODO 2: baca jenis (char), jadikan huruf besar, ulangi selama bukan 'M' atau 'R'.
-        //         Pesan penolakan: "Hanya M (motor) atau R (roda empat). Jenis (M/R): "
-        cout << "Jenis (M/R): ";
-        cin >> jenis;
-        cin.ignore(1000, '\n');
-        jenis = static_cast<char>(toupper(static_cast<unsigned char>(jenis)));
-        while (jenis != 'M' && jenis != 'R') {
-            cout << "Hanya M (motor) atau R (roda empat). Jenis (M/R): ";
-            cin >> jenis;
-            cin.ignore(1000, '\n');
-            jenis = static_cast<char>(toupper(static_cast<unsigned char>(jenis)));
-        }
+        // Menghitung tagihan kendaraan.
+        int tagihan = hitungBiaya(kategori, durasi);
 
-        // TODO 3: baca durasi dengan aman (bilangan bulat 1 sampai 24), pola seperti jumlah di atas.
-        //         Pesan penolakan: "Harus bilangan bulat 1 sampai 24. Durasi (jam): "
-        cout << "Durasi (jam, 1-24): ";
-        cin >> durasi;
-        while (cin.fail() || durasi < 1 || durasi > 24) {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Harus bilangan bulat 1 sampai 24. Durasi (jam): ";
-            cin >> durasi;
-        }
-        cin.ignore(1000, '\n');
+        // Menampilkan informasi parkir kendaraan.
+        cout << "  " << left << setw(12) << plat
+             << setw(8) << nama
+             << right << setw(4) << durasi
+             << " jam" << setw(9) << tagihan << "\n";
 
-        // TODO 4: hitung biaya dan tentukan nama_jenis ("Motor" atau "Mobil"):
-        //         biaya = tarif awal + (durasi - 1) * tarif lanjut, lalu dibatasi tarif maksimum jenisnya.
-        //         Tambah banyak_motor atau banyak_mobil.
-        int biaya = 0;
-        string nama_jenis;
-        if (jenis == 'M') {
-            nama_jenis = "Motor";
-            biaya = TARIF_AWAL_MOTOR + (durasi - 1) * TARIF_LANJUT_MOTOR;
-            if (biaya > MAKS_MOTOR) {
-                biaya = MAKS_MOTOR;
-            }
-            banyak_motor++;
-        } else {
-            nama_jenis = "Mobil";
-            biaya = TARIF_AWAL_MOBIL + (durasi - 1) * TARIF_LANJUT_MOBIL;
-            if (biaya > MAKS_MOBIL) {
-                biaya = MAKS_MOBIL;
-            }
-            banyak_mobil++;
-        }
+        // Menambahkan biaya ke pendapatan harian.
+        pendapatan += tagihan;
 
-        cout << "  " << left << setw(12) << plat << setw(8) << nama_jenis
-             << right << setw(4) << durasi << " jam" << setw(9) << biaya << "\n";
-
-        total += biaya;
-        // TODO 5b: perbarui biaya tertinggi dan plat pemiliknya bila biaya ini lebih tinggi.
-        if (biaya > biaya_tertinggi) {
-            biaya_tertinggi = biaya;
-            plat_tertinggi = plat;
+        // Memperbarui data biaya tertinggi.
+        if (tagihan > maksimum)
+        {
+            maksimum = tagihan;
+            pemilikMaksimum = plat;
         }
     }
 
+    // Menampilkan hasil rekap seluruh kendaraan.
     cout << "\n=== Rekap Hari Ini ===\n";
     cout << "Jumlah kendaraan : " << jumlah << "\n";
-    cout << "Motor            : " << banyak_motor << "\n";
-    cout << "Mobil            : " << banyak_mobil << "\n";
-    cout << "Total pendapatan : " << total << "\n";
-    cout << "Rata-rata biaya  : " << static_cast<double>(total) / jumlah << "\n";
-    // TODO 5c: cetak "Tertinggi        : " diikuti plat dan biaya tertinggi dalam kurung.
-    cout << "Tertinggi        : " << plat_tertinggi << " (" << biaya_tertinggi << ")\n";
+    cout << "Motor            : " << motor << "\n";
+    cout << "Mobil            : " << mobil << "\n";
+    cout << "Total pendapatan : " << pendapatan << "\n";
+    cout << "Rata-rata biaya  : "
+         << static_cast<double>(pendapatan) / jumlah << "\n";
 
+    cout << "Tertinggi        : " << pemilikMaksimum
+         << " (" << maksimum << ")\n";
+
+    // Menampilkan diagram batang jumlah kendaraan.
     cout << "\nSebaran jenis:\n";
-    // TODO 6: dua baris batang, satu untuk Motor dan satu untuk Mobil, memakai perulangan bersarang:
-    //         perulangan luar memilih label dan jumlahnya, perulangan dalam mencetak tanda # sebanyak itu.
-    //         Format tiap baris: label rata kiri selebar 6, lalu "| ", batang, spasi, jumlah. Contoh: "Motor | ## 2"
-    for (int baris = 0; baris < 2; baris++) {
-        string label = (baris == 0) ? "Motor" : "Mobil";
-        int banyak = (baris == 0) ? banyak_motor : banyak_mobil;
-        cout << left << setw(6) << label << "| ";
-        for (int k = 0; k < banyak; k++) {
-            cout << '#';
+
+    for (int kelompok = 0; kelompok < 2; kelompok++)
+    {
+        string keterangan;
+        int jumlahJenis;
+
+        if (kelompok == 0)
+        {
+            keterangan = "Motor";
+            jumlahJenis = motor;
         }
-        cout << ' ' << banyak << "\n";
+        else
+        {
+            keterangan = "Mobil";
+            jumlahJenis = mobil;
+        }
+
+        cout << left << setw(6) << keterangan << "| ";
+
+        // Mencetak tanda pagar sesuai jumlah kendaraan.
+        for (int simbol = 1; simbol <= jumlahJenis; simbol++)
+        {
+            cout << "#";
+        }
+
+        cout << " " << jumlahJenis << "\n";
     }
 
     return 0;
